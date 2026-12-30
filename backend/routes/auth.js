@@ -5,6 +5,8 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const Joi = require('joi');
+const passkeyStore = require('../services/passkey-store');
+const { issueAppIdentity, getMasterSecret, DEFAULT_APP_ID } = require('../../lib/app-scoped-id');
 
 // User Model
 const userSchema = new mongoose.Schema({
@@ -35,6 +37,28 @@ const loginSchema = Joi.object({
     username: Joi.string().required(),
     password: Joi.string().required()
 });
+
+function sessionUser(user) {
+    const secret = getMasterSecret();
+    const identity = secret
+        ? issueAppIdentity({
+            internalUserId: String(user._id),
+            appId: DEFAULT_APP_ID,
+            masterSecret: secret,
+            includeLegacy: true
+        })
+        : null;
+    return {
+        username: user.username,
+        gameProgress: user.gameProgress,
+        pairwiseId: identity ? identity.pairwiseId : null,
+        appId: DEFAULT_APP_ID,
+        legacyUserId: String(user._id)
+    };
+}
+
+// Passkey registration/assertion and pairwise ID lookup
+router.use(require('./passkey'));
 
 // Authentication routes
 router.post('/register', async (req, res) => {
@@ -72,13 +96,12 @@ router.post('/register', async (req, res) => {
             { expiresIn: '24h' }
         );
 
+        await passkeyStore.saveUser({ id: String(user._id), username: user.username });
+
         res.status(201).json({
             message: 'User created successfully',
             token,
-            user: {
-                username: user.username,
-                gameProgress: user.gameProgress
-            }
+            user: sessionUser(user)
         });
     } catch (error) {
         res.status(500).json({ error: error.message });
@@ -113,13 +136,12 @@ router.post('/login', async (req, res) => {
             { expiresIn: '24h' }
         );
         
+        await passkeyStore.saveUser({ id: String(user._id), username: user.username });
+
         res.json({ 
             message: 'Login successful',
             token,
-            user: {
-                username: user.username,
-                gameProgress: user.gameProgress
-            }
+            user: sessionUser(user)
         });
     } catch (error) {
         res.status(500).json({ error: error.message });

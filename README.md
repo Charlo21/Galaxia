@@ -29,7 +29,13 @@ Static HTML/JS with Three.js. No application build step (`npm start` uses `npx s
 
 ## Environment
 
-No required secrets. Wallet connect, when used, is Sepolia-only (`11155111`) with MAINNET_BLOCKED as described above.
+The static game needs no secrets. Wallet connect, when used, is Sepolia-only (`11155111`) with MAINNET_BLOCKED as described above.
+
+The optional backend (`backend/`) needs `JWT_SECRET`. Pairwise app IDs use `PAIRWISE_ID_SECRET` (or `JWT_SECRET` if that is unset). Passkeys use `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN`, and `WEBAUTHN_RP_NAME`.
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md) for passkey sign-in and app-scoped IDs. Canonical Galaxia ID / Portal / Wallet identity code lives in `Charlo21/galaxia-id`, `Charlo21/galaxia-portal`, and `Charlo21/galaxia-wallet`.
 
 ## License
 

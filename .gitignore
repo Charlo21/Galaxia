@@ -37,3 +37,6 @@ coverage/
 *.tmp
 *.temp
 .cache/
+
+# Local passkey credential store (public keys only)
+backend/data/
