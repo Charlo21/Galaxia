@@ -8,6 +8,12 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
     <script src="js/network.js"></script>
+    <script src="js/passkey-client.js"></script>
+    <script>
+        if (!window.GALAXIA_API_BASE && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            window.GALAXIA_API_BASE = 'http://localhost:3000';
+        }
+    </script>
     
     <!-- Global sound system -->
     <script>
@@ -185,6 +191,44 @@
             color: #4169E1;
             font-weight: 500;
             text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        #signin-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+            width: 220px;
+        }
+
+        #signin-panel input {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(65, 105, 225, 0.4);
+            color: white;
+            border-radius: 6px;
+            padding: 8px 10px;
+        }
+
+        #signin-passkey,
+        #signin-password,
+        #register-passkey {
+            background: #2e8b57;
+            color: white;
+            border: none;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #signin-password {
+            background: #4169E1;
+        }
+
+        #signin-status {
+            font-size: 12px;
+            color: #cfd8ff;
+            text-align: right;
         }
 
         #network-mismatch-prompt {
@@ -466,6 +510,14 @@
             <button id="connect-wallet">Connect Wallet (Sepolia)</button>
             <div id="wallet-status">Not connected — Sepolia only</div>
             <div id="network-mismatch-prompt" role="alert" hidden></div>
+            <div id="signin-panel">
+                <input id="signin-username" type="text" autocomplete="username" placeholder="Username" />
+                <input id="signin-password-input" type="password" autocomplete="current-password" placeholder="Password" />
+                <button id="signin-passkey" type="button">Sign in with passkey</button>
+                <button id="signin-password" type="button">Sign in with password</button>
+                <button id="register-passkey" type="button">Add a passkey</button>
+                <div id="signin-status">Passkey first. Password still works.</div>
+            </div>
         </div>
         <div id="instructions">
             Click to Attack | Double Click for Special Attack | Drag to Rotate View
@@ -1101,6 +1153,50 @@
 
             // Update coin display
             document.getElementById('coin-count').textContent = playerCoins;
+
+            const signinStatus = document.getElementById('signin-status');
+            function setSigninStatus(message, ok) {
+                if (!signinStatus) return;
+                signinStatus.textContent = message;
+                signinStatus.style.color = ok ? '#4CAF50' : '#cfd8ff';
+            }
+
+            document.getElementById('signin-passkey').addEventListener('click', async () => {
+                const username = document.getElementById('signin-username').value.trim();
+                try {
+                    const result = await GalaxiaPasskey.loginWithPasskey(username);
+                    localStorage.setItem('galaxiaToken', result.token);
+                    setSigninStatus('Signed in with passkey as ' + result.user.username, true);
+                } catch (error) {
+                    setSigninStatus((error && error.message) || 'Passkey sign-in failed. Use password or Connect Wallet.', false);
+                }
+            });
+
+            document.getElementById('signin-password').addEventListener('click', async () => {
+                const username = document.getElementById('signin-username').value.trim();
+                const password = document.getElementById('signin-password-input').value;
+                try {
+                    const result = await GalaxiaPasskey.loginWithPassword(username, password);
+                    localStorage.setItem('galaxiaToken', result.token);
+                    setSigninStatus('Signed in with password as ' + result.user.username, true);
+                } catch (error) {
+                    setSigninStatus((error && error.message) || 'Password sign-in failed.', false);
+                }
+            });
+
+            document.getElementById('register-passkey').addEventListener('click', async () => {
+                const token = localStorage.getItem('galaxiaToken');
+                if (!token) {
+                    setSigninStatus('Sign in with password first, then add a passkey.', false);
+                    return;
+                }
+                try {
+                    await GalaxiaPasskey.registerPasskey(token);
+                    setSigninStatus('Passkey added. You can use it next time.', true);
+                } catch (error) {
+                    setSigninStatus((error && error.message) || 'Could not add a passkey.', false);
+                }
+            });
 
             // Web3 connection — Sepolia-only (chainId 11155111); MAINNET_BLOCKED
             document.getElementById('connect-wallet').addEventListener('click', async () => {

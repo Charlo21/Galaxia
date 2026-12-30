@@ -34,10 +34,15 @@ jobs:
         run: |
           test -f index.html
           test -f js/network.js
+          test -f js/passkey-client.js
+          test -f lib/passkey.js
+          test -f lib/app-scoped-id.js
+          test -f PRIVACY.md
           test -f front-end/index.html
           test -f package.json
           test -f front-end/package.json
           # GitHub Pages serves from main branch root (/); keep that contract honest
           grep -q 'GalaxiaNetwork\|js/network.js' index.html
+          grep -q 'GalaxiaPasskey\|js/passkey-client.js' index.html
           grep -q 'MAINNET_BLOCKED' js/network.js
           grep -q '11155111' js/network.js
